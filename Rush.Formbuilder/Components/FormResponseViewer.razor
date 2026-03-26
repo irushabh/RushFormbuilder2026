@@ -1,0 +1,194 @@
+﻿@using Rush.Formbuilder.Models
+
+
+<div class="frv-root">
+
+    @* ── Toolbar ── *@
+    <div class="frv-toolbar">
+        <div class="frv-toolbar-left">
+            <span class="frv-title">Form Responses</span>
+            <span class="frv-badge">@Responses.Count</span>
+        </div>
+        <div class="frv-toolbar-right">
+            @if (Responses.Count > 0)
+            {
+                <button class="frv-btn frv-btn-outline" @onclick="CopyAll">⎘ Copy All</button>
+                <button class="frv-btn frv-btn-outline" @onclick="DownloadAll">⬇ Download</button>
+                <button class="frv-btn frv-btn-danger-outline" @onclick="ClearAll">✕ Clear All</button>
+            }
+        </div>
+    </div>
+
+    @* ── Empty state ── *@
+    @if (Responses.Count == 0)
+    {
+        <div class="frv-empty">
+            <div class="frv-empty-icon">📋</div>
+            <p>No responses yet</p>
+            <span>Go to Preview tab, fill the form and submit to see responses here</span>
+        </div>
+    }
+    else
+    {
+        <div class="frv-layout">
+
+            @* ── Left: response list ── *@
+            <div class="frv-list">
+                @for (int i = 0; i < Responses.Count; i++)
+                {
+                    var idx = i;
+                    var r = Responses[i];
+                    <div class="frv-list-item @(_selectedIndex == idx ? "frv-list-item-active" : "")"
+                         @onclick="() => SelectResponse(idx)">
+                        <div class="frv-list-item-header">
+                            <span class="frv-list-num">#@(idx + 1)</span>
+                            @if (r.UpdatedAt.HasValue)
+                            {
+                                <span class="frv-list-badge-edited">edited</span>
+                            }
+                            <span class="frv-list-time">@r.SubmittedAt.ToLocalTime().ToString("MMM d, HH:mm")</span>
+                        </div>
+                        <div class="frv-list-summary">@GetSummary(r)</div>
+                        <div class="frv-list-meta">@r.Values.Count field(s)</div>
+                    </div>
+                }
+            </div>
+
+            @* ── Right: detail panel ── *@
+            @if (_selectedResponse != null)
+            {
+                <div class="frv-detail">
+
+                    @* Tab bar — hidden in edit mode *@
+                    @if (_view != ResponseView.Edit)
+                    {
+                        <div class="frv-detail-toolbar">
+                            <div class="frv-tab-group">
+                                <button class="@ViewTabClass(ResponseView.Formatted)"
+                                        @onclick="() => SwitchView(ResponseView.Formatted)">
+                                    ☰ View
+                                </button>
+                                <button class="@ViewTabClass(ResponseView.Edit)"
+                                        @onclick="() => SwitchView(ResponseView.Edit)">
+                                    ✏ Edit
+                                </button>
+                                <button class="@ViewTabClass(ResponseView.Raw)"
+                                        @onclick="() => SwitchView(ResponseView.Raw)">
+                                    {} JSON
+                                </button>
+                                <button class="@ViewTabClass(ResponseView.Tree)"
+                                        @onclick="() => SwitchView(ResponseView.Tree)">
+                                    ▸ Tree
+                                </button>
+                            </div>
+                            <div class="frv-detail-actions">
+                                <button class="frv-btn frv-btn-outline frv-btn-sm"
+                                        @onclick="CopySelected">
+                                    ⎘ Copy
+                                </button>
+                                <button class="frv-btn frv-btn-danger-outline frv-btn-sm"
+                                        @onclick="DeleteSelected">
+                                    ✕ Delete
+                                </button>
+                            </div>
+                        </div>
+                    }
+
+                    @* ── FORMATTED view ── *@
+                    @if (_view == ResponseView.Formatted)
+                    {
+                        <div class="frv-formatted">
+                            <div class="frv-meta-row">
+                                <span class="frv-meta-label">Response #</span>
+                                <span class="frv-meta-value">@(_selectedIndex + 1)</span>
+                            </div>
+                            <div class="frv-meta-row">
+                                <span class="frv-meta-label">Submitted</span>
+                                <span class="frv-meta-value">@_selectedResponse.SubmittedAt.ToLocalTime().ToString("ddd, MMM d yyyy — HH:mm:ss")</span>
+                            </div>
+                            @if (_selectedResponse.UpdatedAt.HasValue)
+                            {
+                                <div class="frv-meta-row">
+                                    <span class="frv-meta-label">Last Edited</span>
+                                    <span class="frv-meta-value frv-meta-edited">
+                                        @_selectedResponse.UpdatedAt.Value.ToLocalTime().ToString("ddd, MMM d yyyy — HH:mm:ss")
+                                    </span>
+                                </div>
+                            }
+                            <div class="frv-meta-row">
+                                <span class="frv-meta-label">Form</span>
+                                <span class="frv-meta-value">@_selectedResponse.FormTitle</span>
+                            </div>
+                            <div class="frv-meta-row">
+                                <span class="frv-meta-label">Response ID</span>
+                                <span class="frv-meta-value frv-mono">@_selectedResponse.Id</span>
+                            </div>
+
+                            <div class="frv-divider"></div>
+
+                            @if (_selectedResponse.Values.Count == 0)
+                            {
+                                <p class="frv-no-values">No field values recorded.</p>
+                            }
+                            else
+                            {
+                                <div class="frv-fields-grid">
+                                    @foreach (var entry in _selectedResponse.Values)
+                                    {
+                                        var fieldDef = Schema?.Fields.FirstOrDefault(f => f.Id == entry.Key);
+                                        var label = fieldDef?.Label ?? entry.Key;
+                                        var typeStr = fieldDef?.Type.ToString() ?? "text";
+                                        <div class="frv-field-row">
+                                            <div class="frv-field-meta">
+                                                <span class="frv-field-label">@label</span>
+                                                <span class="frv-field-type">@typeStr</span>
+                                            </div>
+                                            <div class="frv-field-value">
+                                                @RenderFieldValue(fieldDef, entry.Value)
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    @* ── EDIT view — reuses FormPreview ── *@
+                    else if (_view == ResponseView.Edit && Schema != null)
+                    {
+                        <div class="frv-edit-preview-wrapper">
+                            <FormPreview Schema="@Schema"
+                                         EditingResponse="@_selectedResponse"
+                                         OnUpdate="HandleUpdate"
+                                         OnCancelEdit="HandleCancelEdit" />
+                        </div>
+                    }
+
+                    @* ── RAW JSON view ── *@
+                    else if (_view == ResponseView.Raw)
+                    {
+                        <div class="frv-raw">
+                            <pre class="frv-json-block">@GetJson(_selectedResponse)</pre>
+                        </div>
+                    }
+
+                    @* ── TREE view ── *@
+                    else if (_view == ResponseView.Tree)
+                    {
+                        <div class="frv-tree">
+                            <JsonTreeNode Label="response"
+                                          Value="@GetJson(_selectedResponse)"
+                                          IsRoot="true" />
+                        </div>
+                    }
+
+                </div>
+            }
+        </div>
+    }
+
+    @if (_toastVisible)
+    {
+        <div class="frv-toast frv-toast-show">@_toastMessage</div>
+    }
+</div>

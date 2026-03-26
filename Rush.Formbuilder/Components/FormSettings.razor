@@ -1,0 +1,32 @@
+﻿
+@implements IDisposable
+
+
+<div class="fb-props-panel">
+    <p class="fb-props-title">Form Settings</p>
+
+    <div class="fb-props-section">
+        <p class="fb-props-section-label">General</p>
+
+        <div class="fb-field-row">
+            <label>Title</label>
+            <input type="text" value="@Builder.Schema.Title"
+                   @onchange="e => Builder.SetTitle(e.Value?.ToString() ?? string.Empty)" />
+        </div>
+        <div class="fb-field-row">
+            <label>Description</label>
+            <textarea rows="2" value="@Builder.Schema.Description"
+                      @onchange="e => Builder.SetDescription(e.Value?.ToString())"></textarea>
+        </div>
+        <div class="fb-field-row">
+            <label>Submit Button Text</label>
+            <input type="text" value="@Builder.Schema.SubmitButtonText"
+                   @onchange="OnSubmitTextChange" />
+        </div>
+    </div>
+
+    <div class="fb-props-section">
+        <p class="fb-props-section-label">Theme</p>
+        <ThemeSelector />
+    </div>
+</div>

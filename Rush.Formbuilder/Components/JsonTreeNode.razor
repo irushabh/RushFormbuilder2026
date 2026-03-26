@@ -1,0 +1,57 @@
+﻿
+<div class="jtn-node @(IsRoot ? "jtn-root" : "")">
+    @if (_isObject || _isArray)
+    {
+        <div class="jtn-row" @onclick="Toggle">
+            <span class="jtn-toggle">@(_expanded ? "▾" : "▸")</span>
+            @if (!string.IsNullOrEmpty(Label))
+            {
+                <span class="jtn-key">@Label</span>
+                <span class="jtn-colon">:</span>
+            }
+            <span class="jtn-bracket">@OpenBracket</span>
+            @if (!_expanded)
+            {
+                <span class="jtn-collapsed-hint">@CollapsedHint</span>
+                <span class="jtn-bracket">@CloseBracket</span>
+            }
+        </div>
+
+        @if (_expanded)
+        {
+            <div class="jtn-children">
+                @if (_isObject && _objProps != null)
+                {
+                    @foreach (var prop in _objProps)
+                    {
+                        <JsonTreeNode Label="@prop.Key" Value="@prop.Value.GetRawText()" />
+                    }
+                }
+                else if (_isArray && _arrItems != null)
+                {
+                    @for (int i = 0; i < _arrItems.Count; i++)
+                    {
+                        var idx = i;
+                        <JsonTreeNode Label="@idx.ToString()" Value="@_arrItems[idx].GetRawText()" />
+                    }
+                }
+            </div>
+            <div class="jtn-row">
+                <span class="jtn-indent"></span>
+                <span class="jtn-bracket">@CloseBracket</span>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="jtn-row">
+            <span class="jtn-spacer"></span>
+            @if (!string.IsNullOrEmpty(Label))
+            {
+                <span class="jtn-key">@Label</span>
+                <span class="jtn-colon">:</span>
+            }
+            <span class="@ValueClass">@DisplayValue</span>
+        </div>
+    }
+</div>

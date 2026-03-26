@@ -1,0 +1,114 @@
+﻿@using Rush.Formbuilder.Models
+
+<div class="fb-field-preview @(Field.LabelLayout == LabelLayout.SideBySide ? "fb-label-side" : "fb-label-top")">
+    @switch (Field.Type)
+    {
+        case FieldType.Divider:
+            <hr class="fb-preview-divider" />
+            break;
+
+        case FieldType.Heading:
+            <h3 class="fb-preview-heading">@Field.Label</h3>
+            break;
+
+        case FieldType.Paragraph:
+            <p class="fb-preview-para">@(string.IsNullOrWhiteSpace(Field.DefaultValue) ? Field.Label : Field.DefaultValue)</p>
+            break;
+
+        case FieldType.Checkbox:
+            <label class="fb-preview-checkbox-label">
+                <input type="checkbox" disabled />
+                <span>@Field.Label</span>
+                @if (Field.Validation.Required)
+                { <span class="fb-required">*</span> }
+            </label>
+            break;
+
+        case FieldType.Radio:
+            <div>
+                <span class="fb-preview-label">
+                    @Field.Label
+                    @if (Field.Validation.Required) { <span class="fb-required">*</span> }
+                </span>
+                @foreach (var opt in Field.Options)
+                {
+                    <label class="fb-preview-radio-label">
+                        <input type="radio" name="@Field.Id" disabled /> @opt.Label
+                    </label>
+                }
+            </div>
+            break;
+
+        case FieldType.Select:
+        case FieldType.MultiSelect:
+            <div>
+                <span class="fb-preview-label">
+                    @Field.Label
+                    @if (Field.Validation.Required) { <span class="fb-required">*</span> }
+                </span>
+                <select disabled multiple="@(Field.Type == FieldType.MultiSelect)" class="fb-preview-input">
+                    <option>@(string.IsNullOrWhiteSpace(Field.Placeholder) ? "Select..." : Field.Placeholder)</option>
+                    @foreach (var opt in Field.Options)
+                    {
+                        <option>@opt.Label</option>
+                    }
+                </select>
+            </div>
+            break;
+
+        case FieldType.Textarea:
+            <div>
+                <span class="fb-preview-label">
+                    @Field.Label
+                    @if (Field.Validation.Required) { <span class="fb-required">*</span> }
+                </span>
+                <textarea class="fb-preview-input" rows="@(Field.Rows ?? 3)" placeholder="@Field.Placeholder" disabled></textarea>
+            </div>
+            break;
+
+        case FieldType.Range:
+            <div>
+                <span class="fb-preview-label">@Field.Label @if (Field.Validation.Required) { <span class="fb-required">*</span> }</span>
+                <input type="range" class="fb-preview-range" disabled
+                       min="@Field.Validation.Min" max="@Field.Validation.Max" />
+            </div>
+            break;
+
+        case FieldType.Rating:
+            <div>
+                <span class="fb-preview-label">@Field.Label @if (Field.Validation.Required) { <span class="fb-required">*</span> }</span>
+                <div class="fb-preview-rating">
+                    @for (int i = 1; i <= 5; i++)
+                    {
+                        <span class="fb-star">&#9733;</span>
+                    }
+                </div>
+            </div>
+            break;
+
+        case FieldType.File:
+            <div>
+                <span class="fb-preview-label">@Field.Label @if (Field.Validation.Required) { <span class="fb-required">*</span> }</span>
+                <div class="fb-preview-file-drop">
+                    <span>&#x1F4CE;</span> Click or drag file here
+                </div>
+            </div>
+            break;
+
+        default:
+            <div>
+                <span class="fb-preview-label">
+                    @Field.Label
+                    @if (Field.Validation.Required) { <span class="fb-required">*</span> }
+                </span>
+                <input type="@GetInputType()" class="fb-preview-input"
+                       placeholder="@Field.Placeholder"
+                       disabled />
+                @if (!string.IsNullOrWhiteSpace(Field.HelpText))
+                {
+                    <span class="fb-help-text">@Field.HelpText</span>
+                }
+            </div>
+            break;
+    }
+</div>

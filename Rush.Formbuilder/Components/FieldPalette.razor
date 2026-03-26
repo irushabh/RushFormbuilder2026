@@ -1,0 +1,24 @@
+﻿<div class="fb-palette">
+    <p class="fb-palette-title">Field Palette</p>
+    @foreach (var group in PaletteGroups)
+    {
+        <div class="fb-palette-group">
+            <p class="fb-palette-group-label">@group.Key</p>
+            <div class="fb-palette-items">
+                @foreach (var item in group.Value)
+                {
+                    var ft = item.Type;
+                    <div class="fb-palette-item"
+                         draggable="true"
+                         title="Drag to canvas or click to add"
+                         @ondragstart="() => DragDrop.StartPaletteDrag(ft)"
+                         @ondragend="DragDrop.EndDrag"
+                         @onclick="() => Builder.AddField(ft)">
+                        <span class="fb-palette-icon">@item.Icon</span>
+                        <span class="fb-palette-label">@item.Label</span>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

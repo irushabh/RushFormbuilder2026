@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Rush.Formbuilder/Rush.Formbuilder.csproj" />
+  <Project Path="Rush.Web/Rush.Web.csproj" />
+</Solution>

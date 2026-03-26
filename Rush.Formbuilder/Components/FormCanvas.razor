@@ -1,0 +1,101 @@
+﻿@using Rush.Formbuilder.Models
+@implements IDisposable
+
+
+<div class="fb-canvas">
+    <div class="fb-canvas-header">
+        <div class="fb-canvas-meta">
+            @if (!string.IsNullOrWhiteSpace(Builder.Schema.Description))
+            {
+                <p class="fb-canvas-desc">@Builder.Schema.Description</p>
+            }
+        </div>
+        <div class="fb-canvas-controls">
+            <span class="fb-label">Layout:</span>
+            <div class="fb-btn-group">
+                <button class="@LayoutBtnClass(FormLayout.OneColumn)"
+                        @onclick="() => Builder.SetLayout(FormLayout.OneColumn)">1 Col</button>
+                <button class="@LayoutBtnClass(FormLayout.TwoColumn)"
+                        @onclick="() => Builder.SetLayout(FormLayout.TwoColumn)">2 Col</button>
+            </div>
+            <span class="fb-field-count">@Builder.Schema.Fields.Count field(s)</span>
+        </div>
+    </div>
+
+    @* The outer container stacks rows vertically *@
+    <div class="fb-canvas-rows"
+         @ondragover:preventDefault
+         @ondragover="OnGridDragOver"
+         @ondrop="OnGridDrop"
+         @ondragleave="OnGridDragLeave">
+
+        @if (!Builder.Schema.Fields.Any())
+        {
+            <div class="fb-empty-drop @(DragDrop.IsAnyDragging ? "fb-empty-drop-active" : "")">
+                <div class="fb-empty-icon">&#x25A6;</div>
+                <p>Drag fields here from the palette</p>
+                <span>or click a field type to add it</span>
+            </div>
+        }
+        else
+        {
+            @* Drop indicator before index 0 *@
+            <div class="fb-drop-row"
+                 @ondragover:preventDefault
+                 @ondragover="() => DragDrop.SetDropTarget(0)"
+                 @ondrop:preventDefault
+                 @ondrop="() => HandleDropAt(0)">
+                <div class="@DropIndicatorClass(0)"></div>
+            </div>
+
+            @* Render fields grouped into rows based on column spans *@
+            @for (int rowIdx = 0; rowIdx < FieldRows.Count; rowIdx++)
+            {
+                var row      = FieldRows[rowIdx];
+                var firstIdx = row[0].globalIndex;
+                var lastIdx  = row[^1].globalIndex;
+                var afterIdx = lastIdx + 1;
+
+                @* The actual field row — pure CSS grid, no drop zones inside *@
+                <div class="@(Builder.Schema.Layout == FormLayout.TwoColumn ? "fb-field-row-grid fb-field-row-2col" : "fb-field-row-grid fb-field-row-1col")">
+                    @foreach (var (field, globalIndex) in row)
+                    {
+                        var f   = field;
+                        var idx = globalIndex;
+                        <div class="fb-field-wrapper @(f.ColumnSpan == 2 || Builder.Schema.Layout == FormLayout.OneColumn ? "fb-col-full" : "fb-col-half")
+                                     @(SelectedFieldId == f.Id ? "fb-field-selected" : "")
+                                     @(DragDrop.DraggingFieldId == f.Id ? "fb-field-dragging" : "")"
+                             draggable="true"
+                             @ondragstart="() => DragDrop.StartCanvasDrag(f.Id, idx)"
+                             @ondragend="DragDrop.EndDrag"
+                             @onclick="() => OnFieldSelect.InvokeAsync(f.Id)"
+                             @onclick:stopPropagation>
+
+                            <div class="fb-field-grip" title="Drag to reorder">&#8942;&#8942;</div>
+                            <div class="fb-field-content">
+                                <FieldItem Field="f" IsSelected="@(SelectedFieldId == f.Id)" />
+                            </div>
+                            <div class="fb-field-actions">
+                                <button class="fb-icon-btn" title="Duplicate"
+                                        @onclick:stopPropagation
+                                        @onclick="() => Builder.DuplicateField(f.Id)">&#x2398;</button>
+                                <button class="fb-icon-btn fb-icon-btn-danger" title="Delete"
+                                        @onclick:stopPropagation
+                                        @onclick="() => HandleDelete(f.Id)">&#x2715;</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                @* Drop indicator after each row *@
+                <div class="fb-drop-row"
+                     @ondragover:preventDefault
+                     @ondragover="() => DragDrop.SetDropTarget(afterIdx)"
+                     @ondrop:preventDefault
+                     @ondrop="() => HandleDropAt(afterIdx)">
+                    <div class="@DropIndicatorClass(afterIdx)"></div>
+                </div>
+            }
+        }
+    </div>
+</div>

@@ -1,0 +1,24 @@
+﻿@page "/"
+
+<PageTitle>Index</PageTitle>
+
+<FormBuilderSection OnSchemaChanged="HandleSchemaChanged" OnFormSubmitResponse="@HandleFormSubmitResponse" InitialSchema="@existingJson" />
+
+@existingResponseJson
+
+@code {
+    public string existingJson = "";
+    public string existingResponseJson = "";
+
+    private void HandleSchemaChanged(string jsonSchema)
+    {
+        // Save to DB, localStorage, etc.
+        Console.WriteLine(jsonSchema);
+    }
+    private void HandleFormSubmitResponse(string response)
+    {
+        // Handle form submission response if needed
+        existingResponseJson = response; // Store the response if you want to display it
+        Console.WriteLine(response);
+    }
+}

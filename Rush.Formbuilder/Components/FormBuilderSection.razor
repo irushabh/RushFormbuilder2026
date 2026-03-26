@@ -1,0 +1,109 @@
+﻿
+@implements IDisposable
+
+
+<div class="fb-root">
+
+    @* ── Toolbar ── *@
+    <div class="fb-toolbar">
+        <div class="fb-toolbar-left">
+            <input class="fb-title-input"
+                   value="@Builder.Schema.Title"
+                   @onchange="OnTitleChange"
+                   placeholder="Form title..." />
+        </div>
+        <div class="fb-toolbar-center">
+            <div class="fb-tab-group">
+                <button class="@TabClass(BuilderTab.Build)"
+                        @onclick="() => SetTab(BuilderTab.Build)">
+                    ✏ Build
+                </button>
+                <button class="@TabClass(BuilderTab.Preview)"
+                        @onclick="() => SetTab(BuilderTab.Preview)">
+                    ▶ Preview
+                </button>
+                <button class="@TabClass(BuilderTab.Responses)"
+                        @onclick="() => SetTab(BuilderTab.Responses)">
+                    📋 Responses
+                    @if (_responses.Count > 0)
+                    {
+                        <span class="fb-tab-count">@_responses.Count</span>
+                    }
+                </button>
+                <button class="@TabClass(BuilderTab.Json)"
+                        @onclick="() => SetTab(BuilderTab.Json)">
+                    {} JSON
+                </button>
+            </div>
+        </div>
+        <div class="fb-toolbar-right">
+            <button class="fb-btn fb-btn-outline" @onclick="HandleReset">↺ Reset</button>
+            <button class="fb-btn fb-btn-primary" @onclick="HandleExport">⎘ Export</button>
+        </div>
+    </div>
+
+    @* ── Tab Content — all rendered, toggled via CSS display ── *@
+    <div class="fb-body">
+
+        @* BUILD *@
+        <div class="fb-tab-content @(ActiveTab == BuilderTab.Build ? "fb-tab-content-active" : "")">
+            <div class="fb-layout">
+                <div class="fb-panel fb-panel-palette">
+                    <FieldPalette />
+                </div>
+                <div class="fb-panel fb-panel-canvas">
+                    <FormCanvas OnFieldSelect="SelectField"
+                                SelectedFieldId="@SelectedFieldId" />
+                </div>
+                <div class="fb-panel fb-panel-props">
+                    @if (SelectedField != null)
+                    {
+                        <FieldEditor Field="SelectedField"
+                                     OnUpdate="HandleFieldUpdate"
+                                     OnDelete="HandleFieldDelete"
+                                     OnDuplicate="HandleFieldDuplicate" />
+                    }
+                    else
+                    {
+                        <FormSettings />
+                    }
+                </div>
+            </div>
+        </div>
+
+        @* PREVIEW *@
+        <div class="fb-tab-content @(ActiveTab == BuilderTab.Preview ? "fb-tab-content-active" : "")">
+            <div class="fb-preview-wrapper">
+                <FormPreview Schema="Builder.Schema"
+                             OnSubmit="HandleFormSubmit" />
+            </div>
+        </div>
+
+        @* RESPONSES *@
+        <div class="fb-tab-content @(ActiveTab == BuilderTab.Responses ? "fb-tab-content-active" : "")">
+            <FormResponseViewer Schema="Builder.Schema"
+                                Responses="@_responses"
+                                ResponsesChanged="HandleResponsesChanged" />
+        </div>
+
+        @* JSON *@
+        <div class="fb-tab-content fb-tab-json @(ActiveTab == BuilderTab.Json ? "fb-tab-content-active" : "")">
+            <div class="fb-json-actions">
+                <button class="fb-btn fb-btn-outline" @onclick="CopyJson">⎘ Copy JSON</button>
+                <label class="fb-btn fb-btn-outline">
+                    ⬆ Import JSON
+                    <InputFile OnChange="ImportJson" accept=".json" style="display:none" />
+                </label>
+            </div>
+            <pre class="fb-json-block">@Builder.ToJson()</pre>
+        </div>
+
+    </div>
+
+    @* Toast *@
+    @if (!string.IsNullOrEmpty(_toastMessage))
+    {
+        <div class="fb-toast @(_toastVisible ? "fb-toast-show" : "")">@_toastMessage</div>
+    }
+
+</div>

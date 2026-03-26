@@ -1,0 +1,161 @@
+﻿@using Rush.Formbuilder.Models
+
+
+<div class="fb-pf-wrapper @WrapperClass">
+
+    @if (ShowTopLabel)
+    {
+        <label class="fb-pf-label" for="@Field.Id">
+            @Field.Label
+            @if (Field.Validation.Required)
+            {
+                <span class="fb-pf-req">*</span>
+            }
+        </label>
+    }
+
+    @switch (Field.Type)
+    {
+        case FieldType.Divider:
+            <hr class="fb-pf-divider" />
+            break;
+
+        case FieldType.Heading:
+            <h3 class="fb-pf-heading">@Field.Label</h3>
+            break;
+
+        case FieldType.Paragraph:
+            <p class="fb-pf-para">@ParagraphText</p>
+            break;
+
+        case FieldType.Textarea:
+            <textarea id="@Field.Id"
+                      class="@InputClass"
+                      placeholder="@Field.Placeholder"
+                      rows="@(Field.Rows ?? 3)"
+                      readonly="@Field.ReadOnly"
+                      maxlength="@Field.Validation.MaxLength"
+                      @oninput="OnTextInput">@Value</textarea>
+            break;
+
+        case FieldType.Checkbox:
+            <label class="fb-pf-check-label">
+                <input type="checkbox"
+                       id="@Field.Id"
+                       checked="@IsChecked"
+                       disabled="@Field.ReadOnly"
+                       @onchange="OnCheckboxChange" />
+                <span>@Field.Label</span>
+                @if (Field.Validation.Required)
+                {
+                    <span class="fb-pf-req">*</span>
+                }
+            </label>
+            break;
+
+        case FieldType.Radio:
+            <div class="fb-pf-radio-group">
+                @foreach (var opt in Field.Options)
+                {
+                    var optVal = opt.Value;
+                    <label class="fb-pf-radio-label">
+                        <input type="radio"
+                               name="@Field.Id"
+                               value="@opt.Value"
+                               checked="@(Value == optVal)"
+                               disabled="@Field.ReadOnly"
+                               @onchange="() => OnChange.InvokeAsync(optVal)" />
+                        @opt.Label
+                    </label>
+                }
+            </div>
+            break;
+
+        case FieldType.Select:
+            <select id="@Field.Id"
+                    class="@InputClass"
+                    disabled="@Field.ReadOnly"
+                    @onchange="OnSelectChange">
+                <option value="">@SelectPlaceholder</option>
+                @foreach (var opt in Field.Options)
+                {
+                    var optVal = opt.Value;
+                    <option value="@opt.Value" selected="@(Value == optVal)">@opt.Label</option>
+                }
+            </select>
+            break;
+
+        case FieldType.MultiSelect:
+            <select id="@Field.Id"
+                    class="@InputClass"
+                    multiple
+                    disabled="@Field.ReadOnly">
+                @foreach (var opt in Field.Options)
+                {
+                    <option value="@opt.Value">@opt.Label</option>
+                }
+            </select>
+            break;
+
+        case FieldType.File:
+            <div class="@FileDivClass">
+                <input type="file"
+                       id="@Field.Id"
+                       accept="@Field.Accept"
+                       multiple="@Field.Multiple"
+                       disabled="@Field.ReadOnly"
+                       @onchange="OnFileChange" />
+                <span>&#x1F4CE; Choose file(s)</span>
+            </div>
+            break;
+
+        case FieldType.Range:
+            <div class="fb-pf-range-wrap">
+                <input type="range"
+                       id="@Field.Id"
+                       class="fb-pf-range"
+                       min="@Field.Validation.Min"
+                       max="@Field.Validation.Max"
+                       step="@Field.Step"
+                       value="@Value"
+                       disabled="@Field.ReadOnly"
+                       @oninput="OnTextInput" />
+                <span class="fb-pf-range-val">@RangeDisplay</span>
+            </div>
+            break;
+
+        case FieldType.Rating:
+            <div class="fb-pf-stars">
+                @for (int i = 1; i <= 5; i++)
+                {
+                    var star = i;
+                    <button type="button"
+                            class="@StarClass(star)"
+                            @onclick="() => OnChange.InvokeAsync(star.ToString())">
+                        &#9733;
+                    </button>
+                }
+            </div>
+            break;
+
+        default:
+            <input type="@InputType"
+                   id="@Field.Id"
+                   class="@InputClass"
+                   placeholder="@Field.Placeholder"
+                   value="@Value"
+                   readonly="@Field.ReadOnly"
+                   maxlength="@Field.Validation.MaxLength"
+                   @oninput="OnTextInput" />
+            break;
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Field.HelpText) && !HasError)
+    {
+        <span class="fb-pf-help">@Field.HelpText</span>
+    }
+    @if (HasError)
+    {
+        <span class="fb-pf-error">@Error</span>
+    }
+</div>

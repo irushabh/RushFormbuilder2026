@@ -1,0 +1,80 @@
+﻿
+<div class="fb-preview-root" style="@ThemeCss">
+    <div class="fb-preview-card">
+
+        @if (!string.IsNullOrWhiteSpace(Schema.Title))
+        {
+            <h2 class="fb-preview-form-title">@Schema.Title</h2>
+        }
+        @if (!string.IsNullOrWhiteSpace(Schema.Description))
+        {
+            <p class="fb-preview-form-desc">@Schema.Description</p>
+        }
+
+        @* Edit mode banner *@
+        @if (IsEditMode)
+        {
+            <div class="fb-preview-edit-banner">
+                ✏ Editing Response — @(EditingResponse?.SubmittedAt.ToLocalTime().ToString("MMM d yyyy, HH:mm"))
+            </div>
+        }
+
+        @if (_submitted)
+        {
+            <div class="fb-preview-success">
+                <span>&#10003;</span>
+                @(IsEditMode ? "Response updated successfully!" : Schema.SubmitSuccessMessage)
+            </div>
+            <div class="fb-preview-footer">
+                <button class="fb-preview-submit"
+                        style="@SubmitBtnStyle"
+                        @onclick="ResetForm">
+                    @(IsEditMode ? "Edit Again" : "Fill Again")
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="@GridClass">
+                @foreach (var field in Schema.Fields.Where(f => !f.Hidden).OrderBy(f => f.Order))
+                {
+                    var f = field;
+                    <div class="@FieldWrapperClass(f)">
+                        <PreviewField Field="f"
+                                      Value="@GetValue(f.Id)"
+                                      Error="@GetError(f.Id)"
+                                      OnChange="@(v => HandleValueChange(f.Id, v))" />
+                    </div>
+                }
+            </div>
+
+            @if (_errors.Count > 0)
+            {
+                <div class="fb-preview-error-summary">
+                    <strong>Please fix the following errors:</strong>
+                    <ul>
+                        @foreach (var err in _errors.Values)
+                        {
+                            <li>@err</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <div class="fb-preview-footer">
+                @if (IsEditMode)
+                {
+                    <button class="fb-preview-cancel"
+                            @onclick="HandleCancel">
+                        Cancel
+                    </button>
+                }
+                <button class="fb-preview-submit"
+                        style="@SubmitBtnStyle"
+                        @onclick="HandleSubmit">
+                    @(IsEditMode ? "Update Response" : Schema.SubmitButtonText)
+                </button>
+            </div>
+        }
+    </div>
+</div>

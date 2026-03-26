@@ -1,0 +1,210 @@
+﻿@using Rush.Formbuilder.Models
+
+<div class="fb-props-panel">
+    <div class="fb-props-header">
+        <p class="fb-props-title">@Field.Type Field</p>
+        <div class="fb-props-header-actions">
+            <button class="fb-icon-btn" @onclick="() => OnDuplicate.InvokeAsync(Field.Id)" title="Duplicate">&#x2398;</button>
+            <button class="fb-icon-btn fb-icon-btn-danger" @onclick="() => OnDelete.InvokeAsync(Field.Id)" title="Delete">&#x2715;</button>
+        </div>
+    </div>
+
+    @* ── Basic ── *@
+    <div class="fb-props-section">
+        <p class="fb-props-section-label">Basic</p>
+
+        <div class="fb-field-row">
+            <label>Label</label>
+            <input type="text"
+                   value="@Editable.Label"
+                   @onchange="e => { Editable.Label = e.Value?.ToString() ?? string.Empty; Push(); }" />
+        </div>
+
+        @if (Field.Type is not FieldType.Heading and not FieldType.Paragraph and not FieldType.Divider)
+        {
+            <div class="fb-field-row">
+                <label>Field Name</label>
+                <input type="text"
+                       value="@Editable.Name"
+                       @onchange="e => { Editable.Name = e.Value?.ToString() ?? string.Empty; Push(); }" />
+            </div>
+            <div class="fb-field-row">
+                <label>Placeholder</label>
+                <input type="text"
+                       value="@Editable.Placeholder"
+                       @onchange="e => { Editable.Placeholder = e.Value?.ToString(); Push(); }" />
+            </div>
+            <div class="fb-field-row">
+                <label>Default Value</label>
+                <input type="text"
+                       value="@Editable.DefaultValue"
+                       @onchange="e => { Editable.DefaultValue = e.Value?.ToString(); Push(); }" />
+            </div>
+            <div class="fb-field-row">
+                <label>Help Text</label>
+                <input type="text"
+                       value="@Editable.HelpText"
+                       @onchange="e => { Editable.HelpText = e.Value?.ToString(); Push(); }" />
+            </div>
+        }
+    </div>
+
+    @* ── Layout ── *@
+    <div class="fb-props-section">
+        <p class="fb-props-section-label">Layout</p>
+
+        <div class="fb-field-row fb-field-row-check">
+            <label>Full Width</label>
+            <input type="checkbox"
+                   checked="@(Editable.ColumnSpan == 2)"
+                   @onchange="OnFullWidthChange" />
+        </div>
+
+        @if (Field.Type is not FieldType.Heading and not FieldType.Paragraph and not FieldType.Divider)
+        {
+            <div class="fb-field-row">
+                <label>Label Layout</label>
+                <select value="@Editable.LabelLayout.ToString()"
+                        @onchange="OnLabelLayoutChange">
+                    <option value="@nameof(LabelLayout.TopBottom)">Top / Bottom</option>
+                    <option value="@nameof(LabelLayout.SideBySide)">Side by Side</option>
+                </select>
+            </div>
+        }
+    </div>
+
+    @* ── Validation ── *@
+    @if (Field.Type is not FieldType.Heading and not FieldType.Paragraph and not FieldType.Divider)
+    {
+        <div class="fb-props-section">
+            <p class="fb-props-section-label">Validation</p>
+
+            <div class="fb-field-row fb-field-row-check">
+                <label>Required</label>
+                <input type="checkbox"
+                       checked="@Editable.Validation.Required"
+                       @onchange="e => { Editable.Validation.Required = (bool)(e.Value ?? false); Push(); }" />
+            </div>
+            <div class="fb-field-row fb-field-row-check">
+                <label>Read Only</label>
+                <input type="checkbox"
+                       checked="@Editable.ReadOnly"
+                       @onchange="e => { Editable.ReadOnly = (bool)(e.Value ?? false); Push(); }" />
+            </div>
+            <div class="fb-field-row fb-field-row-check">
+                <label>Hidden</label>
+                <input type="checkbox"
+                       checked="@Editable.Hidden"
+                       @onchange="e => { Editable.Hidden = (bool)(e.Value ?? false); Push(); }" />
+            </div>
+
+            @if (Field.Type is FieldType.Text or FieldType.Textarea or FieldType.Password or FieldType.Email)
+            {
+                <div class="fb-field-row">
+                    <label>Min Length</label>
+                    <input type="number" min="0"
+                           value="@Editable.Validation.MinLength"
+                           @onchange="e => { Editable.Validation.MinLength = ParseNullableInt(e.Value); Push(); }" />
+                </div>
+                <div class="fb-field-row">
+                    <label>Max Length</label>
+                    <input type="number" min="0"
+                           value="@Editable.Validation.MaxLength"
+                           @onchange="e => { Editable.Validation.MaxLength = ParseNullableInt(e.Value); Push(); }" />
+                </div>
+                <div class="fb-field-row">
+                    <label>Pattern (Regex)</label>
+                    <input type="text"
+                           value="@Editable.Validation.Pattern"
+                           @onchange="e => { Editable.Validation.Pattern = e.Value?.ToString(); Push(); }" />
+                </div>
+                <div class="fb-field-row">
+                    <label>Pattern Error Msg</label>
+                    <input type="text"
+                           value="@Editable.Validation.PatternMessage"
+                           @onchange="e => { Editable.Validation.PatternMessage = e.Value?.ToString(); Push(); }" />
+                </div>
+            }
+
+            @if (Field.Type is FieldType.Number or FieldType.Range)
+            {
+                <div class="fb-field-row">
+                    <label>Min</label>
+                    <input type="number"
+                           value="@Editable.Validation.Min"
+                           @onchange="e => { Editable.Validation.Min = ParseNullableDouble(e.Value); Push(); }" />
+                </div>
+                <div class="fb-field-row">
+                    <label>Max</label>
+                    <input type="number"
+                           value="@Editable.Validation.Max"
+                           @onchange="e => { Editable.Validation.Max = ParseNullableDouble(e.Value); Push(); }" />
+                </div>
+            }
+
+            <div class="fb-field-row">
+                <label>Custom Error Message</label>
+                <input type="text"
+                       value="@Editable.Validation.CustomErrorMessage"
+                       @onchange="e => { Editable.Validation.CustomErrorMessage = e.Value?.ToString(); Push(); }" />
+            </div>
+        </div>
+    }
+
+    @* ── Textarea options ── *@
+    @if (Field.Type == FieldType.Textarea)
+    {
+        <div class="fb-props-section">
+            <p class="fb-props-section-label">Textarea Options</p>
+            <div class="fb-field-row">
+                <label>Rows</label>
+                <input type="number" min="1" max="20"
+                       value="@Editable.Rows"
+                       @onchange="e => { Editable.Rows = ParseNullableInt(e.Value); Push(); }" />
+            </div>
+        </div>
+    }
+
+    @* ── File options ── *@
+    @if (Field.Type == FieldType.File)
+    {
+        <div class="fb-props-section">
+            <p class="fb-props-section-label">File Options</p>
+            <div class="fb-field-row">
+                <label>Accept</label>
+                <input type="text" placeholder=".pdf,.jpg,image/*"
+                       value="@Editable.Accept"
+                       @onchange="e => { Editable.Accept = e.Value?.ToString(); Push(); }" />
+            </div>
+            <div class="fb-field-row fb-field-row-check">
+                <label>Multiple Files</label>
+                <input type="checkbox"
+                       checked="@Editable.Multiple"
+                       @onchange="e => { Editable.Multiple = (bool)(e.Value ?? false); Push(); }" />
+            </div>
+        </div>
+    }
+
+    @* ── Options for Select / Radio / MultiSelect ── *@
+    @if (Field.Type is FieldType.Select or FieldType.Radio or FieldType.MultiSelect)
+    {
+        <div class="fb-props-section">
+            <p class="fb-props-section-label">Options</p>
+            @foreach (var (opt, idx) in Editable.Options.Select((o, i) => (o, i)))
+            {
+                var localIdx = idx;
+                <div class="fb-option-row">
+                    <input type="text" placeholder="Label"
+                           value="@opt.Label"
+                           @onchange="e => { Editable.Options[localIdx].Label = e.Value?.ToString() ?? string.Empty; Push(); }" />
+                    <input type="text" placeholder="Value"
+                           value="@opt.Value"
+                           @onchange="e => { Editable.Options[localIdx].Value = e.Value?.ToString() ?? string.Empty; Push(); }" />
+                    <button class="fb-icon-btn fb-icon-btn-danger"
+                            @onclick="() => RemoveOption(localIdx)">&#x2715;</button>
+                </div>
+            }
+            <button class="fb-btn fb-btn-outline fb-btn-sm" @onclick="AddOption">+ Add Option</button>
+        </div>
+    }
+</div>

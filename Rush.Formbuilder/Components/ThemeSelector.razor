@@ -1,0 +1,105 @@
+﻿
+<div class="fb-theme-selector">
+    <p class="fb-palette-group-label">Presets</p>
+    <div class="fb-theme-presets">
+        @foreach (var preset in Presets)
+        {
+            var p = preset;
+            <button class="fb-theme-preset @(IsActive(p) ? "fb-theme-preset-active" : "")"
+                    title="@p.Name"
+                    @onclick="() => ApplyPreset(p)">
+                <span class="fb-theme-swatch" style="background:@p.PrimaryColor"></span>
+                <span>@p.Name</span>
+            </button>
+        }
+    </div>
+
+    <p class="fb-palette-group-label" style="margin-top:12px">Custom Colors</p>
+
+    <div class="fb-field-row">
+        <label>Primary</label>
+        <div class="fb-color-row">
+            <input type="color"
+                   value="@_theme.PrimaryColor"
+                   @onchange="e => Update(t => t.PrimaryColor = e.Value?.ToString() ?? t.PrimaryColor)" />
+            <span class="fb-color-val">@_theme.PrimaryColor</span>
+        </div>
+    </div>
+    <div class="fb-field-row">
+        <label>Background</label>
+        <div class="fb-color-row">
+            <input type="color"
+                   value="@_theme.BackgroundColor"
+                   @onchange="e => Update(t => t.BackgroundColor = e.Value?.ToString() ?? t.BackgroundColor)" />
+            <span class="fb-color-val">@_theme.BackgroundColor</span>
+        </div>
+    </div>
+    <div class="fb-field-row">
+        <label>Surface</label>
+        <div class="fb-color-row">
+            <input type="color"
+                   value="@_theme.SurfaceColor"
+                   @onchange="e => Update(t => t.SurfaceColor = e.Value?.ToString() ?? t.SurfaceColor)" />
+            <span class="fb-color-val">@_theme.SurfaceColor</span>
+        </div>
+    </div>
+    <div class="fb-field-row">
+        <label>Text</label>
+        <div class="fb-color-row">
+            <input type="color"
+                   value="@_theme.TextColor"
+                   @onchange="e => Update(t => t.TextColor = e.Value?.ToString() ?? t.TextColor)" />
+            <span class="fb-color-val">@_theme.TextColor</span>
+        </div>
+    </div>
+    <div class="fb-field-row">
+        <label>Border</label>
+        <div class="fb-color-row">
+            <input type="color"
+                   value="@_theme.BorderColor"
+                   @onchange="e => Update(t => t.BorderColor = e.Value?.ToString() ?? t.BorderColor)" />
+            <span class="fb-color-val">@_theme.BorderColor</span>
+        </div>
+    </div>
+    <div class="fb-field-row">
+        <label>Label</label>
+        <div class="fb-color-row">
+            <input type="color"
+                   value="@_theme.LabelColor"
+                   @onchange="e => Update(t => t.LabelColor = e.Value?.ToString() ?? t.LabelColor)" />
+            <span class="fb-color-val">@_theme.LabelColor</span>
+        </div>
+    </div>
+
+    <div class="fb-field-row">
+        <label>Border Radius</label>
+        <select value="@_theme.BorderRadius"
+                @onchange="e => Update(t => t.BorderRadius = e.Value?.ToString() ?? t.BorderRadius)">
+            <option value="0px">Square (0px)</option>
+            <option value="4px">Slight (4px)</option>
+            <option value="6px">Default (6px)</option>
+            <option value="8px">Rounded (8px)</option>
+            <option value="12px">Round (12px)</option>
+            <option value="9999px">Pill</option>
+        </select>
+    </div>
+    <div class="fb-field-row">
+        <label>Font Size</label>
+        <select value="@_theme.FontSize"
+                @onchange="e => Update(t => t.FontSize = e.Value?.ToString() ?? t.FontSize)">
+            <option value="12px">Small (12px)</option>
+            <option value="14px">Default (14px)</option>
+            <option value="16px">Large (16px)</option>
+        </select>
+    </div>
+    <div class="fb-field-row">
+        <label>Font Family</label>
+        <select value="@_theme.FontFamily"
+                @onchange="e => Update(t => t.FontFamily = e.Value?.ToString() ?? t.FontFamily)">
+            <option value="Inter, system-ui, sans-serif">Inter</option>
+            <option value="Georgia, serif">Georgia</option>
+            <option value="'Courier New', monospace">Courier New</option>
+            <option value="'Segoe UI', sans-serif">Segoe UI</option>
+        </select>
+    </div>
+</div>
