@@ -14,6 +14,9 @@ namespace Rush.Formbuilder.Services
         {
             services.AddScoped<FormBuilderService>();
             services.AddScoped<DragDropService>();
+
+            services.AddScoped<LocalStorageService>();
+
             return services;
         }
     }
