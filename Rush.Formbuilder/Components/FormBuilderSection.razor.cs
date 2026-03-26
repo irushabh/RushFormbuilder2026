@@ -92,11 +92,13 @@ namespace Rush.Formbuilder.Components
             StateHasChanged();
         }
 
-        private void HandleReset()
+        private async Task HandleReset()
         {
             SelectedFieldId = null;
             Builder.Reset();
             ShowToast("Form reset");
+            if (OnSchemaChanged.HasDelegate)
+                await OnSchemaChanged.InvokeAsync(Builder.ToJson());
         }
 
         private async Task HandleExport()
