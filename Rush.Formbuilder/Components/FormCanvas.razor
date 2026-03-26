@@ -3,97 +3,108 @@
 
 
 <div class="fb-canvas">
+
+    @* ── Header ── *@
     <div class="fb-canvas-header">
-        <div class="fb-canvas-meta">
-            @if (!string.IsNullOrWhiteSpace(Builder.Schema.Description))
-            {
-                <p class="fb-canvas-desc">@Builder.Schema.Description</p>
-            }
-        </div>
         <div class="fb-canvas-controls">
             <span class="fb-label">Layout:</span>
             <div class="fb-btn-group">
-                <button class="@LayoutBtnClass(FormLayout.OneColumn)"
+                <button class="@LayoutBtn(FormLayout.OneColumn)"
                         @onclick="() => Builder.SetLayout(FormLayout.OneColumn)">1 Col</button>
-                <button class="@LayoutBtnClass(FormLayout.TwoColumn)"
+                <button class="@LayoutBtn(FormLayout.TwoColumn)"
                         @onclick="() => Builder.SetLayout(FormLayout.TwoColumn)">2 Col</button>
             </div>
             <span class="fb-field-count">@Builder.Schema.Fields.Count field(s)</span>
         </div>
     </div>
 
-    @* The outer container stacks rows vertically *@
-    <div class="fb-canvas-rows"
+    @* ── Canvas drop surface ── *@
+    <div class="fb-canvas-rows @(DD.IsAnyDragging ? "fb-canvas-dragging" : "")"
          @ondragover:preventDefault
-         @ondragover="OnGridDragOver"
-         @ondrop="OnGridDrop"
-         @ondragleave="OnGridDragLeave">
+         @ondragover="OnCanvasDragOver"
+         @ondragleave="OnCanvasDragLeave"
+         @ondrop:preventDefault
+         @ondrop="OnCanvasDrop">
 
         @if (!Builder.Schema.Fields.Any())
         {
-            <div class="fb-empty-drop @(DragDrop.IsAnyDragging ? "fb-empty-drop-active" : "")">
-                <div class="fb-empty-icon">&#x25A6;</div>
+            @* Empty state drop zone *@
+            <div class="fb-empty-drop @(DD.IsAnyDragging ? "fb-empty-drop-active" : "")">
+                <div class="fb-empty-icon">⊞</div>
                 <p>Drag fields here from the palette</p>
-                <span>or click a field type to add it</span>
+                <span>or click any field type to add it</span>
             </div>
         }
         else
         {
-            @* Drop indicator before index 0 *@
-            <div class="fb-drop-row"
-                 @ondragover:preventDefault
-                 @ondragover="() => DragDrop.SetDropTarget(0)"
-                 @ondrop:preventDefault
-                 @ondrop="() => HandleDropAt(0)">
-                <div class="@DropIndicatorClass(0)"></div>
+            @* Build visual rows from the flat field list *@
+                var rows    = FieldRows;
+                int gapIdx  = 0; // gap index: 0 = before first field
+                var g0 = gapIdx;
+
+            @* Gap BEFORE first row *@
+
+            <div class="fb-gap @(DD.IsDropIndicatorActive(g0) ? "fb-gap-active" : "")"
+                 @ondragover:preventDefault @ondragover="() => DD.SetDropTarget(g0)"
+                 @ondrop:preventDefault    @ondrop="() => CommitDrop(g0)">
+                <div class="fb-gap-line"></div>
             </div>
 
-            @* Render fields grouped into rows based on column spans *@
-            @for (int rowIdx = 0; rowIdx < FieldRows.Count; rowIdx++)
+            @foreach (var row in rows)
             {
-                var row      = FieldRows[rowIdx];
-                var firstIdx = row[0].globalIndex;
-                var lastIdx  = row[^1].globalIndex;
-                var afterIdx = lastIdx + 1;
+                gapIdx++;
+                var afterGap = gapIdx;
+                var rowCols  = Builder.Schema.Layout == FormLayout.TwoColumn ? 2 : 1;
 
-                @* The actual field row — pure CSS grid, no drop zones inside *@
-                <div class="@(Builder.Schema.Layout == FormLayout.TwoColumn ? "fb-field-row-grid fb-field-row-2col" : "fb-field-row-grid fb-field-row-1col")">
-                    @foreach (var (field, globalIndex) in row)
+                <div class="fb-field-row-grid @(rowCols == 2 ? "fb-field-row-2col" : "fb-field-row-1col")">
+                    @foreach (var (field, fieldIndex) in row)
                     {
                         var f   = field;
-                        var idx = globalIndex;
-                        <div class="fb-field-wrapper @(f.ColumnSpan == 2 || Builder.Schema.Layout == FormLayout.OneColumn ? "fb-col-full" : "fb-col-half")
-                                     @(SelectedFieldId == f.Id ? "fb-field-selected" : "")
-                                     @(DragDrop.DraggingFieldId == f.Id ? "fb-field-dragging" : "")"
+                        var fi  = fieldIndex;
+                        var isFullWidth = f.ColumnSpan >= 2 || Builder.Schema.Layout == FormLayout.OneColumn;
+                        var isDragging  = DD.DraggingFieldId == f.Id;
+
+                        <div class="fb-field-wrapper
+                                    @(isFullWidth ? "fb-col-full" : "fb-col-half")
+                                    @(SelectedFieldId == f.Id ? "fb-field-selected" : "")
+                                    @(isDragging ? "fb-field-dragging" : "")
+                                    @(DD.IsAnyDragging && !isDragging ? "fb-field-droppable" : "")"
                              draggable="true"
-                             @ondragstart="() => DragDrop.StartCanvasDrag(f.Id, idx)"
-                             @ondragend="DragDrop.EndDrag"
+                             @ondragstart="() => OnFieldDragStart(f.Id, fi)"
+                             @ondragend="OnFieldDragEnd"
+                             @ondragover:preventDefault
+                             @ondragover="() => OnFieldDragOver(fi)"
+                             @ondrop:preventDefault
+                             @ondrop="() => OnFieldDrop(fi)"
                              @onclick="() => OnFieldSelect.InvokeAsync(f.Id)"
                              @onclick:stopPropagation>
 
-                            <div class="fb-field-grip" title="Drag to reorder">&#8942;&#8942;</div>
+                            <div class="fb-field-grip" title="Drag to reorder">⠿</div>
                             <div class="fb-field-content">
                                 <FieldItem Field="f" IsSelected="@(SelectedFieldId == f.Id)" />
                             </div>
-                            <div class="fb-field-actions">
+                            <div class="fb-field-overlay-actions">
+                                <button class="fb-icon-btn" title="Toggle width"
+                                        @onclick:stopPropagation
+                                        @onclick="() => ToggleWidth(f)">
+                                    @(isFullWidth ? "⇔" : "⇹")
+                                </button>
                                 <button class="fb-icon-btn" title="Duplicate"
                                         @onclick:stopPropagation
-                                        @onclick="() => Builder.DuplicateField(f.Id)">&#x2398;</button>
+                                        @onclick="() => Builder.DuplicateField(f.Id)">⎘</button>
                                 <button class="fb-icon-btn fb-icon-btn-danger" title="Delete"
                                         @onclick:stopPropagation
-                                        @onclick="() => HandleDelete(f.Id)">&#x2715;</button>
+                                        @onclick="() => HandleDelete(f.Id)">✕</button>
                             </div>
                         </div>
                     }
                 </div>
 
-                @* Drop indicator after each row *@
-                <div class="fb-drop-row"
-                     @ondragover:preventDefault
-                     @ondragover="() => DragDrop.SetDropTarget(afterIdx)"
-                     @ondrop:preventDefault
-                     @ondrop="() => HandleDropAt(afterIdx)">
-                    <div class="@DropIndicatorClass(afterIdx)"></div>
+                @* Gap AFTER this row *@
+                <div class="fb-gap @(DD.IsDropIndicatorActive(afterGap) ? "fb-gap-active" : "")"
+                     @ondragover:preventDefault @ondragover="() => DD.SetDropTarget(afterGap)"
+                     @ondrop:preventDefault    @ondrop="() => CommitDrop(afterGap)">
+                    <div class="fb-gap-line"></div>
                 </div>
             }
         }

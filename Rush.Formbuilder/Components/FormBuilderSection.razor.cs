@@ -57,8 +57,8 @@ namespace Rush.Formbuilder.Components
             InvokeAsync(async () =>
             {
                 StateHasChanged();
-                if (OnSchemaChanged.HasDelegate)
-                    await OnSchemaChanged.InvokeAsync(Builder.ToJson());
+                //if (OnSchemaChanged.HasDelegate)
+                //    await OnSchemaChanged.InvokeAsync(Builder.ToJson());
             });
         }
 
@@ -103,6 +103,8 @@ namespace Rush.Formbuilder.Components
         {
             await JS.InvokeVoidAsync("navigator.clipboard.writeText", Builder.ToJson());
             ShowToast("JSON copied!");
+            if (OnSchemaChanged.HasDelegate)
+                await OnSchemaChanged.InvokeAsync(Builder.ToJson());
         }
 
         private async Task CopyJson()

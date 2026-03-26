@@ -13,7 +13,6 @@ namespace Rush.Formbuilder.Components
         [Inject] public FormBuilderService? Builder { get; set; }
         protected override void OnInitialized() => Builder.OnChange += StateHasChanged;
         public void Dispose() => Builder.OnChange -= StateHasChanged;
-
         private void OnSubmitTextChange(ChangeEventArgs e)
         {
             var val = e.Value?.ToString();

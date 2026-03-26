@@ -12,8 +12,7 @@ namespace Rush.Formbuilder.Components
     public partial class FieldPalette
     {
         [Inject] public FormBuilderService? Builder { get; set; }
-        [Inject] public DragDropService? DragDrop { get; set; }
-
+        [Inject] public DragDropService? DD { get; set; }
         private static readonly Dictionary<string, List<PaletteItem>> PaletteGroups = new()
         {
             ["Text Input"] = new()
@@ -34,10 +33,10 @@ namespace Rush.Formbuilder.Components
         },
             ["Choice"] = new()
         {
-            new("☑", FieldType.Checkbox,    "Checkbox"),
-            new("◉", FieldType.Radio,       "Radio"),
-            new("▼", FieldType.Select,      "Dropdown"),
-            new("≡", FieldType.MultiSelect, "Multi-Select"),
+            new("☑",  FieldType.Checkbox,    "Checkbox"),
+            new("◉",  FieldType.Radio,       "Radio"),
+            new("▼",  FieldType.Select,      "Dropdown"),
+            new("≡",  FieldType.MultiSelect, "Multi-Select"),
         },
             ["Media & Other"] = new()
         {
@@ -53,7 +52,7 @@ namespace Rush.Formbuilder.Components
             new("≡", FieldType.Paragraph, "Paragraph"),
         }
         };
-
         private record PaletteItem(string Icon, FieldType Type, string Label);
+
     }
 }

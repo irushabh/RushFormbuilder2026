@@ -9,58 +9,84 @@ namespace Rush.Formbuilder.Services
 {
     public class DragDropService
     {
-        // Dragging a palette item (new field)
+        // ── Palette drag (new field) ─────────────────────────────
         public FieldType? DraggingPaletteType { get; private set; }
 
-        // Dragging an existing field on canvas
+        // ── Canvas drag (existing field) ─────────────────────────
         public string? DraggingFieldId { get; private set; }
-        public int DragStartIndex { get; private set; }
+        public int DragSourceIndex { get; private set; } = -1;
 
-        // Drop target
-        public int? DropTargetIndex { get; private set; }
+        // ── Drop target ──────────────────────────────────────────
+        public int? DropTargetIndex { get; private set; }  // insert-before index
+        public bool IsDroppingOnField { get; private set; }  // hovering a field card vs gap
 
+        // ── State queries ────────────────────────────────────────
         public bool IsDraggingFromPalette => DraggingPaletteType.HasValue;
         public bool IsDraggingCanvas => DraggingFieldId != null;
         public bool IsAnyDragging => IsDraggingFromPalette || IsDraggingCanvas;
 
         public event Action? OnChange;
 
+        // ── Start ────────────────────────────────────────────────
         public void StartPaletteDrag(FieldType type)
         {
             DraggingPaletteType = type;
             DraggingFieldId = null;
+            DropTargetIndex = null;
             Notify();
         }
 
         public void StartCanvasDrag(string fieldId, int index)
         {
             DraggingFieldId = fieldId;
-            DragStartIndex = index;
+            DragSourceIndex = index;
             DraggingPaletteType = null;
+            DropTargetIndex = null;
             Notify();
         }
 
-        public void SetDropTarget(int index)
+        // ── Drop target tracking ─────────────────────────────────
+        public void SetDropTarget(int index, bool onField = false)
         {
-            if (DropTargetIndex != index)
-            {
-                DropTargetIndex = index;
-                Notify();
-            }
+            if (DropTargetIndex == index && IsDroppingOnField == onField) return;
+            DropTargetIndex = index;
+            IsDroppingOnField = onField;
+            Notify();
         }
 
         public void ClearDropTarget()
         {
+            if (DropTargetIndex == null) return;
             DropTargetIndex = null;
+            IsDroppingOnField = false;
             Notify();
         }
 
+        // ── End ──────────────────────────────────────────────────
         public void EndDrag()
         {
             DraggingPaletteType = null;
             DraggingFieldId = null;
+            DragSourceIndex = -1;
             DropTargetIndex = null;
+            IsDroppingOnField = false;
             Notify();
+        }
+
+        // ── Helper: should we show indicator at this gap index? ──
+        public bool IsDropIndicatorActive(int gapIndex)
+        {
+            if (!IsAnyDragging || DropTargetIndex == null) return false;
+            if (DropTargetIndex != gapIndex) return false;
+
+            // For canvas drag: don't show indicator at the field's own
+            // position or immediately after it (would be a no-op)
+            if (IsDraggingCanvas)
+            {
+                if (gapIndex == DragSourceIndex || gapIndex == DragSourceIndex + 1)
+                    return false;
+            }
+            return true;
         }
 
         private void Notify() => OnChange?.Invoke();

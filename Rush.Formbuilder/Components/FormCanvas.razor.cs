@@ -14,93 +14,136 @@ namespace Rush.Formbuilder.Components
         [Parameter] public EventCallback<string?> OnFieldSelect { get; set; }
         [Parameter] public string? SelectedFieldId { get; set; }
         [Inject] public FormBuilderService? Builder { get; set; }
-        [Inject] public DragDropService? DragDrop { get; set; }
+        [Inject] public DragDropService? DD { get; set; }
 
+
+        // ── Lifecycle ────────────────────────────────────────────
         protected override void OnInitialized()
         {
             Builder.OnChange += StateHasChanged;
-            DragDrop.OnChange += StateHasChanged;
+            DD.OnChange += StateHasChanged;
         }
 
-        private void OnGridDragOver() { }
-        private void OnGridDragLeave() => DragDrop.ClearDropTarget();
-
-        private void OnGridDrop()
+        // ── Row builder ──────────────────────────────────────────
+        private List<List<(FormField field, int globalIndex)>> FieldRows
         {
-            var target = DragDrop.DropTargetIndex ?? Builder.Schema.Fields.Count;
-            HandleDropAt(target);
+            get
+            {
+                var rows = new List<List<(FormField, int)>>();
+                var current = new List<(FormField, int)>();
+                int cols = 0;
+                int maxCols = Builder.Schema.Layout == FormLayout.TwoColumn ? 2 : 1;
+
+                for (int i = 0; i < Builder.Schema.Fields.Count; i++)
+                {
+                    var f = Builder.Schema.Fields[i];
+                    int span = Builder.Schema.Layout == FormLayout.OneColumn
+                               ? 1 : Math.Min(f.ColumnSpan, maxCols);
+
+                    if (current.Count > 0 && cols + span > maxCols)
+                    {
+                        rows.Add(current);
+                        current = new();
+                        cols = 0;
+                    }
+
+                    current.Add((f, i));
+                    cols += span;
+
+                    if (cols >= maxCols)
+                    {
+                        rows.Add(current);
+                        current = new();
+                        cols = 0;
+                    }
+                }
+
+                if (current.Count > 0) rows.Add(current);
+                return rows;
+            }
         }
 
-        private void HandleDropAt(int index)
+        // ── Drag events — canvas background ──────────────────────
+        private void OnCanvasDragOver()
         {
-            if (DragDrop.IsDraggingFromPalette && DragDrop.DraggingPaletteType.HasValue)
-                Builder.AddField(DragDrop.DraggingPaletteType.Value, index);
-            else if (DragDrop.IsDraggingCanvas && DragDrop.DraggingFieldId != null)
-                Builder.MoveField(DragDrop.DraggingFieldId, index);
-            DragDrop.EndDrag();
+            // When hovering the canvas background (not a field or gap),
+            // treat as drop-at-end
+            DD.SetDropTarget(Builder.Schema.Fields.Count);
         }
 
+        private void OnCanvasDragLeave() => DD.ClearDropTarget();
+
+        private void OnCanvasDrop()
+        {
+            CommitDrop(Builder.Schema.Fields.Count);
+        }
+
+        // ── Drag events — field cards ─────────────────────────────
+        private void OnFieldDragStart(string fieldId, int index)
+        {
+            DD.StartCanvasDrag(fieldId, index);
+        }
+
+        private void OnFieldDragEnd()
+        {
+            DD.EndDrag();
+        }
+
+        private void OnFieldDragOver(int fieldIndex)
+        {
+            // Hovering a field card: set drop target to insert BEFORE this field
+            DD.SetDropTarget(fieldIndex, onField: true);
+        }
+
+        private void OnFieldDrop(int fieldIndex)
+        {
+            CommitDrop(fieldIndex);
+        }
+
+        // ── Commit the drop ───────────────────────────────────────
+        private void CommitDrop(int insertBeforeIndex)
+        {
+            if (DD.IsDraggingFromPalette && DD.DraggingPaletteType.HasValue)
+            {
+                Builder.AddField(DD.DraggingPaletteType.Value, insertBeforeIndex);
+            }
+            else if (DD.IsDraggingCanvas && DD.DraggingFieldId != null)
+            {
+                Builder.MoveField(DD.DraggingFieldId, insertBeforeIndex);
+            }
+            DD.EndDrag();
+        }
+
+        // ── Width toggle ──────────────────────────────────────────
+        private void ToggleWidth(FormField field)
+        {
+            var clone = CloneField(field);
+            clone.ColumnSpan = clone.ColumnSpan >= 2 ? 1 : 2;
+            Builder.UpdateField(clone);
+        }
+
+        private static FormField CloneField(FormField f)
+        {
+            var opts = new System.Text.Json.JsonSerializerOptions
+            { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
+            return System.Text.Json.JsonSerializer.Deserialize<FormField>(
+                System.Text.Json.JsonSerializer.Serialize(f, opts), opts)!;
+        }
+
+        // ── Delete ────────────────────────────────────────────────
         private void HandleDelete(string fieldId)
         {
             if (SelectedFieldId == fieldId) OnFieldSelect.InvokeAsync(null);
             Builder.RemoveField(fieldId);
         }
 
-        private string LayoutBtnClass(FormLayout layout) =>
-            $"fb-btn-group-item {(Builder.Schema.Layout == layout ? "fb-btn-group-active" : "")}";
-
-        private string DropIndicatorClass(int index) =>
-            DragDrop.DropTargetIndex == index && DragDrop.IsAnyDragging
-                ? "fb-drop-indicator fb-drop-indicator-active"
-                : "fb-drop-indicator";
-
-        // Computed property so Razor markup never needs a local var declaration
-        private List<List<(FormField field, int globalIndex)>> FieldRows =>
-            BuildRows(Builder.Schema.Fields, Builder.Schema.Layout);
-
-        // Groups flat field list into visual rows respecting column spans
-        private static List<List<(FormField field, int globalIndex)>> BuildRows(
-            List<FormField> fields, FormLayout layout)
-        {
-            var rows = new List<List<(FormField, int)>>();
-            var current = new List<(FormField, int)>();
-            int cols = 0;
-            int maxCols = layout == FormLayout.TwoColumn ? 2 : 1;
-
-            for (int i = 0; i < fields.Count; i++)
-            {
-                var f = fields[i];
-                int span = (layout == FormLayout.OneColumn) ? maxCols
-                           : Math.Min(f.ColumnSpan, maxCols);
-
-                // Start a new row if this field won't fit
-                if (current.Count > 0 && cols + span > maxCols)
-                {
-                    rows.Add(current);
-                    current = new List<(FormField, int)>();
-                    cols = 0;
-                }
-
-                current.Add((f, i));
-                cols += span;
-
-                // Full-width fields always end their row
-                if (cols >= maxCols)
-                {
-                    rows.Add(current);
-                    current = new List<(FormField, int)>();
-                    cols = 0;
-                }
-            }
-
-            if (current.Count > 0) rows.Add(current);
-            return rows;
-        }
+        private string LayoutBtn(FormLayout l) =>
+            $"fb-btn-group-item {(Builder.Schema.Layout == l ? "fb-btn-group-active" : "")}";
 
         public void Dispose()
         {
             Builder.OnChange -= StateHasChanged;
-            DragDrop.OnChange -= StateHasChanged;
+            DD.OnChange -= StateHasChanged;
         }
     }
 }

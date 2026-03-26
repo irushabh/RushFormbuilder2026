@@ -4,15 +4,24 @@
 
 <FormBuilderSection OnSchemaChanged="HandleSchemaChanged" OnFormSubmitResponse="@HandleFormSubmitResponse" InitialSchema="@existingJson" />
 
-@existingResponseJson
+
+<div class="p4">
+    @ResultJson
+</div>
+
+<div class="p4">
+    @existingResponseJson
+</div>
 
 @code {
     public string existingJson = "";
+    public string ResultJson = "";
     public string existingResponseJson = "";
 
     private void HandleSchemaChanged(string jsonSchema)
     {
         // Save to DB, localStorage, etc.
+        ResultJson = jsonSchema;
         Console.WriteLine(jsonSchema);
     }
     private void HandleFormSubmitResponse(string response)
